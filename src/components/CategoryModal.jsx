@@ -120,6 +120,7 @@ export default function CategoryModal({ isOpen, onClose, initialData = null }) {
                 </label>
                 <input
                   type="password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="留空預設為 1234"

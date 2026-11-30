@@ -92,6 +92,7 @@ export default function CategoryTabs({ onOpenCategoryModal }) {
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
+      if (e.isComposing || e.nativeEvent?.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       saveEditing();
     } else if (e.key === 'Escape') {

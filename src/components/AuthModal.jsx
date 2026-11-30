@@ -146,6 +146,9 @@ export default function AuthModal({ isOpen, onClose }) {
               <div>
                 <input
                   type="email"
+                  name="email"
+                  autoComplete="username"
+                  spellCheck={false}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -157,6 +160,8 @@ export default function AuthModal({ isOpen, onClose }) {
               <div>
                 <input
                   type="password"
+                  name="password"
+                  autoComplete={isRegisterMode ? 'new-password' : 'current-password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

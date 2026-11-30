@@ -62,6 +62,7 @@ export default function PasswordLockModal() {
           <div>
             <input
               type="password"
+              autoComplete="current-password"
               autoFocus
               required
               value={password}
