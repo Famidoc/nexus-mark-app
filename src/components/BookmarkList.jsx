@@ -21,7 +21,7 @@ export default function BookmarkList({ bookmark }) {
     <div className="glass-card rounded-xl p-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all hover:border-indigo-500/40">
       
       {/* Left: Favicon & Info */}
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+      <div className="flex items-center gap-3 min-w-0 flex-1 w-full">
         <div className="w-9 h-9 rounded-lg bg-slate-900 border border-slate-700/60 p-1.5 flex items-center justify-center shrink-0">
           {!favErr && bookmark.favicon ? (
             <img
@@ -76,8 +76,8 @@ export default function BookmarkList({ bookmark }) {
           onClick={() => toggleFavorite(bookmark.id)}
           className={`p-1.5 rounded-lg transition-colors ${
             bookmark.isFavorite
-              ? 'text-amber-400 bg-amber-400/10'
-              : 'text-slate-500 hover:text-amber-400 hover:bg-slate-800'
+              ? 'text-amber-400 bg-amber-400/15 border border-amber-400/30'
+              : 'text-slate-300 bg-slate-800/80 hover:text-amber-400 hover:bg-slate-700'
           }`}
           title={bookmark.isFavorite ? '取消星號收藏' : '加入星號收藏'}
           aria-label={bookmark.isFavorite ? '取消星號收藏' : '加入星號收藏'}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexus-mark-v2';
+const CACHE_NAME = 'nexus-mark-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -24,8 +24,12 @@ self.addEventListener('fetch', (event) => {
   // Only handle GET requests
   if (event.request.method !== 'GET') return;
 
+  const networkFetch = event.request.mode === 'navigate'
+    ? fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    networkFetch
       .then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const responseToCache = networkResponse.clone();
