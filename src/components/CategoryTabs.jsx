@@ -14,9 +14,10 @@ import {
   Edit2,
   Check,
   X,
-  GripVertical
+  GripVertical,
+  Star
 } from 'lucide-react';
-import { useBookmarks } from '../context/BookmarkContext';
+import { useBookmarks, FAVORITES_CATEGORY_ID } from '../context/BookmarkContext';
 
 export default function CategoryTabs({ onOpenCategoryModal }) {
   const { 
@@ -29,6 +30,7 @@ export default function CategoryTabs({ onOpenCategoryModal }) {
     deleteCategory,
     reorderCategories,
     renameCategory,
+    accessibleFavoriteCount,
     showToast
   } = useBookmarks();
 
@@ -225,6 +227,36 @@ export default function CategoryTabs({ onOpenCategoryModal }) {
       >
         {/* Category Tab Buttons */}
         <div className="flex items-center gap-2.5 flex-nowrap min-w-max pb-1">
+          {/* Virtual Favorites Tab (Cross-category, respects locked categories) */}
+          <button
+            type="button"
+            onClick={() => setActiveCategoryId(FAVORITES_CATEGORY_ID)}
+            className={`shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl select-none transition-all duration-200 ${
+              activeCategoryId === FAVORITES_CATEGORY_ID
+                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/25 font-bold ring-1 ring-amber-200/40'
+                : 'glass-card text-amber-300 hover:text-amber-200 hover:bg-amber-950/30 border border-amber-500/30 font-medium'
+            }`}
+            title="檢視所有已解鎖分類的星號收藏"
+          >
+            <Star
+              className={`w-4 h-4 shrink-0 ${
+                activeCategoryId === FAVORITES_CATEGORY_ID ? 'fill-slate-950' : 'fill-amber-400/30'
+              }`}
+            />
+            <span className="text-xs sm:text-sm whitespace-nowrap">星號收藏</span>
+            <span
+              className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-semibold ${
+                activeCategoryId === FAVORITES_CATEGORY_ID
+                  ? 'bg-slate-950/20 text-slate-950'
+                  : 'bg-amber-500/15 text-amber-300'
+              }`}
+            >
+              {accessibleFavoriteCount}
+            </span>
+          </button>
+
+          <div className="w-px h-6 bg-slate-700/70 shrink-0 mx-0.5" aria-hidden="true" />
+
           {categories.map((cat, index) => {
             const isActive = activeCategoryId === cat.id;
             const isUnlocked = checkCategoryAccess(cat.id);

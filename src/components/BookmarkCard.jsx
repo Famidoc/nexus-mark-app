@@ -9,12 +9,16 @@ import {
   Trash2, 
   Tag,
   Copy,
-  Check
+  Check,
+  Folder
 } from 'lucide-react';
 import { useBookmarks } from '../context/BookmarkContext';
 
 export default function BookmarkCard({ bookmark }) {
   const { 
+    categories,
+    isFavoritesView,
+    setActiveCategoryId,
     setActivePreviewUrl, 
     toggleFavorite, 
     deleteBookmark, 
@@ -25,6 +29,7 @@ export default function BookmarkCard({ bookmark }) {
   const [favErr, setFavErr] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const category = isFavoritesView ? categories.find(c => c.id === bookmark.categoryId) : null;
 
   const handleEdit = () => {
     setEditingBookmark(bookmark);
@@ -87,7 +92,8 @@ export default function BookmarkCard({ bookmark }) {
                   ? 'text-amber-400 bg-amber-400/10' 
                   : 'text-slate-500 hover:text-amber-400 hover:bg-slate-800'
               }`}
-              title={bookmark.isFavorite ? '已收藏' : '標記收藏'}
+              title={bookmark.isFavorite ? '取消星號收藏' : '加入星號收藏'}
+              aria-label={bookmark.isFavorite ? '取消星號收藏' : '加入星號收藏'}
             >
               <Star className={`w-4 h-4 ${bookmark.isFavorite ? 'fill-amber-400' : ''}`} />
             </button>
@@ -141,10 +147,21 @@ export default function BookmarkCard({ bookmark }) {
           </p>
         )}
 
-        {/* Tags */}
-        {bookmark.tags && bookmark.tags.length > 0 && (
+        {/* Category Badge (only in Favorites View) & Tags */}
+        {(category || (bookmark.tags && bookmark.tags.length > 0)) && (
           <div className="flex flex-wrap gap-1.5 mb-4">
-            {bookmark.tags.map((tag, idx) => (
+            {category && (
+              <button
+                type="button"
+                onClick={() => setActiveCategoryId(category.id)}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 hover:text-white font-medium transition-colors"
+                title={`前往分類「${category.name}」`}
+              >
+                <Folder className="w-2.5 h-2.5 text-indigo-400" />
+                {category.name}
+              </button>
+            )}
+            {bookmark.tags && bookmark.tags.map((tag, idx) => (
               <span 
                 key={idx} 
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-[11px] text-indigo-300 font-medium"

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Sparkles, Globe, Tag, Check, Loader2 } from 'lucide-react';
-import { useBookmarks } from '../context/BookmarkContext';
+import { X, Sparkles, Globe, Tag, Check, Loader2, Star } from 'lucide-react';
+import { useBookmarks, FAVORITES_CATEGORY_ID } from '../context/BookmarkContext';
 import { fetchUrlMetadata } from '../services/metaFetcher';
 
 export default function BookmarkModal() {
@@ -12,15 +12,21 @@ export default function BookmarkModal() {
     updateBookmark,
     categories,
     activeCategoryId,
+    onlyFavorites,
     checkTabDuplicates,
     showToast
   } = useBookmarks();
+
+  const defaultCategoryId = activeCategoryId === FAVORITES_CATEGORY_ID
+    ? (categories[0]?.id || '')
+    : activeCategoryId;
 
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [tagsInput, setTagsInput] = useState('');
-  const [categoryId, setCategoryId] = useState(activeCategoryId);
+  const [categoryId, setCategoryId] = useState(defaultCategoryId);
+  const [isFavorite, setIsFavorite] = useState(false);
   const [isFetchingMeta, setIsFetchingMeta] = useState(false);
   const [fetchedFavicon, setFetchedFavicon] = useState('');
   const [fetchedDomain, setFetchedDomain] = useState('');
@@ -39,7 +45,8 @@ export default function BookmarkModal() {
       setTitle(editingBookmark.title || '');
       setDescription(editingBookmark.description || '');
       setTagsInput(editingBookmark.tags ? editingBookmark.tags.join(', ') : '');
-      setCategoryId(editingBookmark.categoryId || activeCategoryId);
+      setCategoryId(editingBookmark.categoryId || defaultCategoryId);
+      setIsFavorite(Boolean(editingBookmark.isFavorite));
       setFetchedFavicon(editingBookmark.favicon || '');
       setFetchedDomain(editingBookmark.domain || '');
     } else {
@@ -47,11 +54,12 @@ export default function BookmarkModal() {
       setTitle('');
       setDescription('');
       setTagsInput('');
-      setCategoryId(activeCategoryId);
+      setCategoryId(defaultCategoryId);
+      setIsFavorite(activeCategoryId === FAVORITES_CATEGORY_ID || onlyFavorites);
       setFetchedFavicon('');
       setFetchedDomain('');
     }
-  }, [editingBookmark, isBookmarkModalOpen, activeCategoryId]);
+  }, [editingBookmark, isBookmarkModalOpen, activeCategoryId, onlyFavorites, defaultCategoryId]);
 
   if (!isBookmarkModalOpen) return null;
 
@@ -113,6 +121,7 @@ export default function BookmarkModal() {
       description: description.trim(),
       tags: parsedTags,
       categoryId,
+      isFavorite,
       domain,
       favicon
     };
@@ -264,6 +273,20 @@ export default function BookmarkModal() {
               className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm placeholder:text-slate-500"
             />
           </div>
+
+          {/* Favorite Toggle */}
+          <label className="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-amber-500/40 transition-colors">
+            <span className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+              <Star className={`w-4 h-4 ${isFavorite ? 'text-amber-400 fill-amber-400' : 'text-slate-400'}`} />
+              <span>加入星號收藏</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={isFavorite}
+              onChange={(e) => setIsFavorite(e.target.checked)}
+              className="w-4 h-4 rounded accent-amber-500 cursor-pointer"
+            />
+          </label>
 
           {/* Submit Actions */}
           <div className="flex items-center justify-end gap-3 mt-4 pt-4 border-t border-slate-800">

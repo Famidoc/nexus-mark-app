@@ -21,7 +21,8 @@ import {
   FolderOpen, 
   ShieldCheck, 
   Compass,
-  Shuffle
+  Shuffle,
+  Star
 } from 'lucide-react';
 
 function MainApp() {
@@ -29,7 +30,14 @@ function MainApp() {
     filteredBookmarks, 
     categories, 
     activeCategoryId, 
+    setActiveCategoryId,
     checkCategoryAccess, 
+    isFavoritesView,
+    onlyFavorites,
+    toggleOnlyFavorites,
+    setOnlyFavorites,
+    currentCategoryFavoriteCount,
+    hasLockedCategories,
     searchQuery,
     viewMode,
     isRandomSort,
@@ -73,14 +81,29 @@ function MainApp() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
-                <span>{activeCategory?.name}</span>
-                {activeCategory?.isProtected && (
-                  <Lock className="w-5 h-5 text-amber-400 inline" />
+                {isFavoritesView ? (
+                  <>
+                    <Star className="w-6 h-6 text-amber-400 fill-amber-400 inline" />
+                    <span>星號收藏</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{activeCategory?.name}</span>
+                    {activeCategory?.isProtected && (
+                      <Lock className="w-5 h-5 text-amber-400 inline" />
+                    )}
+                  </>
                 )}
               </h2>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 font-semibold border border-indigo-500/20">
                 {filteredBookmarks.length} 個網址
               </span>
+              {!isFavoritesView && onlyFavorites && (
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30 flex items-center gap-1">
+                  <Star className="w-3 h-3 fill-amber-300" />
+                  <span>僅顯示星號</span>
+                </span>
+              )}
               {isRandomSort && (
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-semibold border border-purple-500/30 animate-pulse flex items-center gap-1">
                   <Shuffle className="w-3 h-3" />
@@ -88,6 +111,11 @@ function MainApp() {
                 </span>
               )}
             </div>
+            {isFavoritesView && hasLockedCategories && (
+              <p className="text-xs text-amber-300/90 mt-1 flex items-center gap-1">
+                <span>🔒 未解鎖的加密分類項目已自動隱藏，解鎖對應分頁後即會顯示</span>
+              </p>
+            )}
             {searchQuery && (
               <p className="text-xs text-indigo-400 mt-1">
                 🔍 即時搜尋關鍵字：「<span className="font-semibold">{searchQuery}</span>」
@@ -96,7 +124,32 @@ function MainApp() {
           </div>
 
           {/* Category Manage Action */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
+            {!isFavoritesView && (
+              <button
+                onClick={toggleOnlyFavorites}
+                aria-pressed={onlyFavorites}
+                title={onlyFavorites ? '點擊顯示此分類全部網址' : '只顯示此分類已加星號的網址'}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md ${
+                  onlyFavorites
+                    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/30'
+                    : 'glass-card text-amber-300 hover:text-amber-200 hover:bg-amber-950/30 border border-amber-500/30'
+                }`}
+              >
+                <Star className={`w-3.5 h-3.5 ${onlyFavorites ? 'fill-slate-950' : ''}`} />
+                <span>只看星號</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                    onlyFavorites
+                      ? 'bg-slate-950/20 text-slate-950'
+                      : 'bg-amber-500/15 text-amber-300'
+                  }`}
+                >
+                  {currentCategoryFavoriteCount}
+                </span>
+              </button>
+            )}
+
             <button
               onClick={triggerRandomSort}
               title="點擊隨機打亂當前分頁內容"
@@ -120,12 +173,14 @@ function MainApp() {
               </button>
             )}
 
-            <button
-              onClick={() => handleOpenCategoryModal(activeCategory)}
-              className="px-3 py-1.5 rounded-xl glass-card text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition-all"
-            >
-              <span>管理此分類分頁</span>
-            </button>
+            {!isFavoritesView && (
+              <button
+                onClick={() => handleOpenCategoryModal(activeCategory)}
+                className="px-3 py-1.5 rounded-xl glass-card text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition-all"
+              >
+                <span>管理此分類分頁</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -155,27 +210,78 @@ function MainApp() {
         ) : filteredBookmarks.length === 0 ? (
           /* Empty State */
           <div className="glass-panel rounded-3xl p-12 text-center max-w-lg mx-auto my-12 border border-slate-800">
-            <div className="w-16 h-16 rounded-3xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mx-auto flex items-center justify-center mb-4">
-              <FolderOpen className="w-8 h-8" />
+            <div className={`w-16 h-16 rounded-3xl mx-auto flex items-center justify-center mb-4 border ${
+              (isFavoritesView || onlyFavorites) && !searchQuery
+                ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'
+            }`}>
+              {(isFavoritesView || onlyFavorites) && !searchQuery ? (
+                <Star className="w-8 h-8" />
+              ) : (
+                <FolderOpen className="w-8 h-8" />
+              )}
             </div>
             <h3 className="text-lg font-bold text-slate-200 mb-2">
-              {searchQuery ? '沒有找到相符的網址書籤' : '此分類尚無網址書籤'}
+              {searchQuery
+                ? '沒有找到相符的網址書籤'
+                : isFavoritesView
+                  ? '尚未有任何星號收藏'
+                  : onlyFavorites
+                    ? '此分類目前沒有星號項目'
+                    : '此分類尚無網址書籤'}
             </h3>
             <p className="text-xs text-slate-400 mb-6">
-              {searchQuery 
-                ? '請嘗試更換搜尋關鍵字或搜尋其他分類分頁。' 
-                : '點擊下方按鈕新增第一個網址連結，App 將自動抓取 Favicon 與標題！'}
+              {searchQuery
+                ? '請嘗試更換搜尋關鍵字、清除搜尋條件或切換其他分類分頁。'
+                : isFavoritesView
+                  ? '點擊任一書籤上的星號圖示即可加入收藏，方便跨分類快速查找。'
+                  : onlyFavorites
+                    ? '可以切換回顯示此分類的全部書籤，或點擊書籤上的星號將常用項目加入收藏。'
+                    : '點擊下方按鈕新增第一個網址連結，App 將自動抓取 Favicon 與標題！'}
             </p>
-            <button
-              onClick={() => {
-                setEditingBookmark(null);
-                setIsBookmarkModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              <span>立即新增網址</span>
-            </button>
+            <div className="flex items-center justify-center flex-wrap gap-3">
+              {!searchQuery && isFavoritesView ? (
+                <>
+                  {categories[0] && (
+                    <button
+                      onClick={() => setActiveCategoryId(categories[0].id)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-card text-slate-200 hover:text-white hover:bg-slate-800 text-xs font-semibold transition-all"
+                    >
+                      <FolderOpen className="w-4 h-4" />
+                      <span>回到分類瀏覽</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      setEditingBookmark(null);
+                      setIsBookmarkModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 transition-all"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>新增星號書籤</span>
+                  </button>
+                </>
+              ) : !searchQuery && onlyFavorites ? (
+                <button
+                  onClick={() => setOnlyFavorites(false)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 transition-all"
+                >
+                  <span>顯示此分類全部書籤</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setEditingBookmark(null);
+                    setIsBookmarkModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 transition-all"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>立即新增網址</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : viewMode === 'grid' ? (
           /* Grid View */

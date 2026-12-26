@@ -4,6 +4,8 @@ import { db, isFirebaseAvailable, collection, doc, setDoc, deleteDoc, onSnapshot
 
 const BookmarkContext = createContext();
 
+export const FAVORITES_CATEGORY_ID = '__favorites__';
+
 const INITIAL_CATEGORIES = [
   { id: 'cat-default', name: '常用網址', icon: 'Globe', isProtected: false, passwordHash: '' },
   { id: 'cat-work', name: '工作專案', icon: 'Briefcase', isProtected: false, passwordHash: '' },
@@ -102,6 +104,9 @@ export function BookmarkProvider({ children }) {
   const [activeCategoryId, setActiveCategoryIdState] = useState(() => {
     try {
       const savedActive = localStorage.getItem('bm_active_category_id');
+      if (savedActive === FAVORITES_CATEGORY_ID) {
+        return FAVORITES_CATEGORY_ID;
+      }
       const localCats = localStorage.getItem('bm_categories');
       const parsedCats = localCats ? JSON.parse(localCats) : INITIAL_CATEGORIES;
       if (savedActive && Array.isArray(parsedCats) && parsedCats.some(c => c.id === savedActive)) {
@@ -117,6 +122,9 @@ export function BookmarkProvider({ children }) {
   const [unlockedCategories, setUnlockedCategories] = useState({}); // { [catId]: true }
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+
+  const toggleOnlyFavorites = () => setOnlyFavorites(prev => !prev);
 
   // Modal States
   const [activePreviewUrl, setActivePreviewUrl] = useState(null); // String URL for In-App Browser
@@ -138,6 +146,7 @@ export function BookmarkProvider({ children }) {
   const setActiveCategoryId = (id) => {
     setActiveCategoryIdState(id);
     setIsRandomSort(false); // Reset random sort when switching category
+    setOnlyFavorites(false); // Reset in-category favorite filter when switching category
     try {
       localStorage.setItem('bm_active_category_id', id);
     } catch (e) {}
@@ -153,8 +162,9 @@ export function BookmarkProvider({ children }) {
     }
   }, [categories, bookmarks]);
 
-  // Ensure activeCategoryId always points to an existing category
+  // Ensure activeCategoryId always points to an existing category (or virtual favorites view)
   useEffect(() => {
+    if (activeCategoryId === FAVORITES_CATEGORY_ID) return;
     if (categories && categories.length > 0) {
       const exists = categories.some(c => c.id === activeCategoryId);
       if (!exists) {
@@ -233,6 +243,7 @@ export function BookmarkProvider({ children }) {
 
   // Category Lock Unlock logic
   const checkCategoryAccess = (categoryId) => {
+    if (categoryId === FAVORITES_CATEGORY_ID) return true;
     const cat = categories.find(c => c.id === categoryId);
     if (!cat || !cat.isProtected) return true;
     return !!unlockedCategories[categoryId];
@@ -299,16 +310,19 @@ export function BookmarkProvider({ children }) {
 
   // CRUD for Bookmarks
   const addBookmark = (bookmarkData) => {
+    const fallbackCategoryId = activeCategoryId === FAVORITES_CATEGORY_ID
+      ? (categories[0]?.id || 'cat-default')
+      : activeCategoryId;
     const newBm = {
       id: `bm-${Date.now()}`,
-      categoryId: bookmarkData.categoryId || activeCategoryId,
+      categoryId: bookmarkData.categoryId || fallbackCategoryId,
       title: bookmarkData.title || '無標題網址',
       url: bookmarkData.url,
       domain: bookmarkData.domain || '',
       favicon: bookmarkData.favicon || '',
       description: bookmarkData.description || '',
       tags: bookmarkData.tags || [],
-      isFavorite: false,
+      isFavorite: Boolean(bookmarkData.isFavorite),
       createdAt: Date.now()
     };
     saveBookmarks([newBm, ...bookmarks]);
@@ -357,17 +371,34 @@ export function BookmarkProvider({ children }) {
     });
   };
 
-  // Filtered Bookmarks by active category & search query
+  const isFavoritesView = activeCategoryId === FAVORITES_CATEGORY_ID;
+  const validCategoryIds = new Set(categories.map(c => c.id));
+  const accessibleFavoriteCount = bookmarks.filter(
+    bm => bm.isFavorite && validCategoryIds.has(bm.categoryId) && checkCategoryAccess(bm.categoryId)
+  ).length;
+  const currentCategoryFavoriteCount = isFavoritesView
+    ? accessibleFavoriteCount
+    : bookmarks.filter(bm => bm.categoryId === activeCategoryId && bm.isFavorite).length;
+  const hasLockedCategories = categories.some(c => c.isProtected && !checkCategoryAccess(c.id));
+
+  // Filtered Bookmarks by active category (or favorites view), favorite toggle & search query
   let filteredBookmarks = bookmarks.filter(bm => {
-    const matchesCategory = bm.categoryId === activeCategoryId;
-    if (!matchesCategory) return false;
+    if (isFavoritesView) {
+      if (!bm.isFavorite || !validCategoryIds.has(bm.categoryId) || !checkCategoryAccess(bm.categoryId)) {
+        return false;
+      }
+    } else {
+      const matchesCategory = bm.categoryId === activeCategoryId;
+      if (!matchesCategory) return false;
+      if (onlyFavorites && !bm.isFavorite) return false;
+    }
 
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return (
-      bm.title.toLowerCase().includes(q) ||
-      bm.url.toLowerCase().includes(q) ||
-      bm.description.toLowerCase().includes(q) ||
+      (bm.title || '').toLowerCase().includes(q) ||
+      (bm.url || '').toLowerCase().includes(q) ||
+      (bm.description || '').toLowerCase().includes(q) ||
       (bm.tags && bm.tags.some(t => t.toLowerCase().includes(q)))
     );
   });
@@ -402,6 +433,13 @@ export function BookmarkProvider({ children }) {
       deleteBookmark,
       toggleFavorite,
       filteredBookmarks,
+      isFavoritesView,
+      onlyFavorites,
+      setOnlyFavorites,
+      toggleOnlyFavorites,
+      accessibleFavoriteCount,
+      currentCategoryFavoriteCount,
+      hasLockedCategories,
       searchQuery,
       setSearchQuery,
       viewMode,
