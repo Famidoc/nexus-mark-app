@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, Globe, Tag, Check, Loader2, Star } from 'lucide-react';
-import { useBookmarks, FAVORITES_CATEGORY_ID } from '../context/BookmarkContext';
+import { useBookmarks } from '../context/BookmarkContext';
 import { fetchUrlMetadata } from '../services/metaFetcher';
 
 export default function BookmarkModal() {
@@ -17,15 +17,11 @@ export default function BookmarkModal() {
     showToast
   } = useBookmarks();
 
-  const defaultCategoryId = activeCategoryId === FAVORITES_CATEGORY_ID
-    ? (categories[0]?.id || '')
-    : activeCategoryId;
-
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [tagsInput, setTagsInput] = useState('');
-  const [categoryId, setCategoryId] = useState(defaultCategoryId);
+  const [categoryId, setCategoryId] = useState(activeCategoryId);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isFetchingMeta, setIsFetchingMeta] = useState(false);
   const [fetchedFavicon, setFetchedFavicon] = useState('');
@@ -45,7 +41,7 @@ export default function BookmarkModal() {
       setTitle(editingBookmark.title || '');
       setDescription(editingBookmark.description || '');
       setTagsInput(editingBookmark.tags ? editingBookmark.tags.join(', ') : '');
-      setCategoryId(editingBookmark.categoryId || defaultCategoryId);
+      setCategoryId(editingBookmark.categoryId || activeCategoryId);
       setIsFavorite(Boolean(editingBookmark.isFavorite));
       setFetchedFavicon(editingBookmark.favicon || '');
       setFetchedDomain(editingBookmark.domain || '');
@@ -54,12 +50,12 @@ export default function BookmarkModal() {
       setTitle('');
       setDescription('');
       setTagsInput('');
-      setCategoryId(defaultCategoryId);
-      setIsFavorite(activeCategoryId === FAVORITES_CATEGORY_ID || onlyFavorites);
+      setCategoryId(activeCategoryId);
+      setIsFavorite(Boolean(onlyFavorites));
       setFetchedFavicon('');
       setFetchedDomain('');
     }
-  }, [editingBookmark, isBookmarkModalOpen, activeCategoryId, onlyFavorites, defaultCategoryId]);
+  }, [editingBookmark, isBookmarkModalOpen, activeCategoryId, onlyFavorites]);
 
   if (!isBookmarkModalOpen) return null;
 

@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
-import { Globe, ExternalLink, Eye, Star, Edit3, Trash2, Tag, Folder } from 'lucide-react';
+import { Globe, ExternalLink, Eye, Star, Edit3, Trash2, Tag } from 'lucide-react';
 import { useBookmarks } from '../context/BookmarkContext';
 
 export default function BookmarkList({ bookmark }) {
   const { 
-    categories,
-    isFavoritesView,
-    setActiveCategoryId,
     setActivePreviewUrl, 
     toggleFavorite, 
     deleteBookmark, 
@@ -15,7 +12,6 @@ export default function BookmarkList({ bookmark }) {
   } = useBookmarks();
 
   const [favErr, setFavErr] = useState(false);
-  const category = isFavoritesView ? categories.find(c => c.id === bookmark.categoryId) : null;
 
   return (
     <div className="glass-card rounded-xl p-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all hover:border-indigo-500/40">
@@ -40,17 +36,6 @@ export default function BookmarkList({ bookmark }) {
             <h4 className="font-semibold text-sm text-slate-100 truncate">
               {bookmark.title}
             </h4>
-            {category && (
-              <button
-                type="button"
-                onClick={() => setActiveCategoryId(category.id)}
-                className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-300 hover:text-white transition-colors"
-                title={`前往分類「${category.name}」`}
-              >
-                <Folder className="w-2.5 h-2.5 text-indigo-400" />
-                <span>{category.name}</span>
-              </button>
-            )}
           </div>
           <p className="text-xs text-slate-400 truncate font-mono">
             {bookmark.url}

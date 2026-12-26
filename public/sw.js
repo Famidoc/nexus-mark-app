@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexus-mark-v3';
+const CACHE_NAME = 'nexus-mark-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

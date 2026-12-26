@@ -21,7 +21,6 @@ export default function Navbar({ onOpenAuthModal, onOpenCategoryModal }) {
     setSearchQuery, 
     viewMode, 
     setViewMode, 
-    isFavoritesView,
     setIsBookmarkModalOpen, 
     setEditingBookmark 
   } = useBookmarks();
@@ -74,7 +73,7 @@ export default function Navbar({ onOpenAuthModal, onOpenCategoryModal }) {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isFavoritesView ? '搜尋星號收藏的網址、標題或標籤...' : '搜尋當前分頁的網址、標題或標籤...'}
+            placeholder="搜尋當前分頁的網址、標題或標籤..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm placeholder:text-slate-500 focus:outline-none"
           />
           {searchQuery && (

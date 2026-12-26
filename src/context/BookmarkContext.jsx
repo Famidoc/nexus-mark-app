@@ -4,8 +4,6 @@ import { db, isFirebaseAvailable, collection, doc, setDoc, deleteDoc, onSnapshot
 
 const BookmarkContext = createContext();
 
-export const FAVORITES_CATEGORY_ID = '__favorites__';
-
 const INITIAL_CATEGORIES = [
   { id: 'cat-default', name: '常用網址', icon: 'Globe', isProtected: false, passwordHash: '' },
   { id: 'cat-work', name: '工作專案', icon: 'Briefcase', isProtected: false, passwordHash: '' },
@@ -104,9 +102,6 @@ export function BookmarkProvider({ children }) {
   const [activeCategoryId, setActiveCategoryIdState] = useState(() => {
     try {
       const savedActive = localStorage.getItem('bm_active_category_id');
-      if (savedActive === FAVORITES_CATEGORY_ID) {
-        return FAVORITES_CATEGORY_ID;
-      }
       const localCats = localStorage.getItem('bm_categories');
       const parsedCats = localCats ? JSON.parse(localCats) : INITIAL_CATEGORIES;
       if (savedActive && Array.isArray(parsedCats) && parsedCats.some(c => c.id === savedActive)) {
@@ -162,9 +157,8 @@ export function BookmarkProvider({ children }) {
     }
   }, [categories, bookmarks]);
 
-  // Ensure activeCategoryId always points to an existing category (or virtual favorites view)
+  // Ensure activeCategoryId always points to an existing category
   useEffect(() => {
-    if (activeCategoryId === FAVORITES_CATEGORY_ID) return;
     if (categories && categories.length > 0) {
       const exists = categories.some(c => c.id === activeCategoryId);
       if (!exists) {
@@ -243,7 +237,6 @@ export function BookmarkProvider({ children }) {
 
   // Category Lock Unlock logic
   const checkCategoryAccess = (categoryId) => {
-    if (categoryId === FAVORITES_CATEGORY_ID) return true;
     const cat = categories.find(c => c.id === categoryId);
     if (!cat || !cat.isProtected) return true;
     return !!unlockedCategories[categoryId];
@@ -310,12 +303,9 @@ export function BookmarkProvider({ children }) {
 
   // CRUD for Bookmarks
   const addBookmark = (bookmarkData) => {
-    const fallbackCategoryId = activeCategoryId === FAVORITES_CATEGORY_ID
-      ? (categories[0]?.id || 'cat-default')
-      : activeCategoryId;
     const newBm = {
       id: `bm-${Date.now()}`,
-      categoryId: bookmarkData.categoryId || fallbackCategoryId,
+      categoryId: bookmarkData.categoryId || activeCategoryId,
       title: bookmarkData.title || '無標題網址',
       url: bookmarkData.url,
       domain: bookmarkData.domain || '',
@@ -371,27 +361,15 @@ export function BookmarkProvider({ children }) {
     });
   };
 
-  const isFavoritesView = activeCategoryId === FAVORITES_CATEGORY_ID;
-  const validCategoryIds = new Set(categories.map(c => c.id));
-  const accessibleFavoriteCount = bookmarks.filter(
-    bm => bm.isFavorite && validCategoryIds.has(bm.categoryId) && checkCategoryAccess(bm.categoryId)
+  const currentCategoryFavoriteCount = bookmarks.filter(
+    bm => bm.categoryId === activeCategoryId && bm.isFavorite
   ).length;
-  const currentCategoryFavoriteCount = isFavoritesView
-    ? accessibleFavoriteCount
-    : bookmarks.filter(bm => bm.categoryId === activeCategoryId && bm.isFavorite).length;
-  const hasLockedCategories = categories.some(c => c.isProtected && !checkCategoryAccess(c.id));
 
-  // Filtered Bookmarks by active category (or favorites view), favorite toggle & search query
+  // Filtered Bookmarks by active category, favorite toggle & search query
   let filteredBookmarks = bookmarks.filter(bm => {
-    if (isFavoritesView) {
-      if (!bm.isFavorite || !validCategoryIds.has(bm.categoryId) || !checkCategoryAccess(bm.categoryId)) {
-        return false;
-      }
-    } else {
-      const matchesCategory = bm.categoryId === activeCategoryId;
-      if (!matchesCategory) return false;
-      if (onlyFavorites && !bm.isFavorite) return false;
-    }
+    const matchesCategory = bm.categoryId === activeCategoryId;
+    if (!matchesCategory) return false;
+    if (onlyFavorites && !bm.isFavorite) return false;
 
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -433,13 +411,10 @@ export function BookmarkProvider({ children }) {
       deleteBookmark,
       toggleFavorite,
       filteredBookmarks,
-      isFavoritesView,
       onlyFavorites,
       setOnlyFavorites,
       toggleOnlyFavorites,
-      accessibleFavoriteCount,
       currentCategoryFavoriteCount,
-      hasLockedCategories,
       searchQuery,
       setSearchQuery,
       viewMode,
