@@ -9,7 +9,8 @@ import {
   CloudOff, 
   User, 
   LogOut,
-  Sparkles
+  Sparkles,
+  Compass
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useBookmarks } from '../context/BookmarkContext';
@@ -110,6 +111,20 @@ export default function Navbar({ onOpenAuthModal, onOpenCategoryModal }) {
               <List className="w-4 h-4" />
             </button>
           </div>
+
+          {/* Famidoc Apps Hub Button */}
+          <button
+            type="button"
+            data-famidoc-apps-hub
+            data-famidoc-app-id="url-bookmark-app"
+            onClick={() => window.openFamidocAppsHub?.('url-bookmark-app')}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-300 hover:text-white hover:border-indigo-500/40 text-xs font-semibold transition-all shrink-0"
+            title="探索更多 Famidoc App（14 款作品）"
+            aria-label="探索更多 App"
+          >
+            <Compass className="w-4 h-4 text-indigo-400" />
+            <span className="hidden sm:inline">更多 App</span>
+          </button>
 
           {/* Sync Status Badge (Desktop) */}
           <button
